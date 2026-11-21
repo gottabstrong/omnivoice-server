@@ -33,7 +33,7 @@ def main() -> None:
     parser.add_argument(
         "--device",
         default=None,
-        choices=["auto", "cuda", "mps", "cpu"],
+        choices=["auto", "cuda", "xpu", "mps", "cpu"],
         help="Inference device (env: OMNIVOICE_DEVICE)",
     )
     parser.add_argument(
