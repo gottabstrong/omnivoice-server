@@ -52,6 +52,7 @@ class ModelService:
                 from_pretrained_kwargs = {
                     "device_map": self.cfg.torch_device_map,
                     "dtype": dtype,
+                    "asr_device": "cpu",
                 }
                 if self.cfg.model_cache_dir is not None:
                     from_pretrained_kwargs["cache_dir"] = str(self.cfg.model_cache_dir)
@@ -87,6 +88,8 @@ class ModelService:
         self._loaded = True
 
     def _dtype_candidates(self) -> list:
+        if self.cfg.device == "xpu":
+            return [torch.bfloat16, torch.float32]
         if self.cfg.device in ("cuda", "mps"):
             return [torch.float16, torch.bfloat16, torch.float32]
         return [torch.float32]

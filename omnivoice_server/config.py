@@ -38,7 +38,7 @@ class Settings(BaseSettings):
         default=None,
         description="Override HuggingFace model cache directory",
     )
-    device: Literal["auto", "cuda", "mps", "cpu"] = "cpu"
+    device: Literal["auto", "cuda", "xpu", "mps", "cpu"] = "cpu"
     num_step: int = Field(default=32, ge=1, le=64)  # Upstream default
 
     # Advanced generation params (passed through to OmniVoice.generate())
@@ -215,6 +215,8 @@ class Settings(BaseSettings):
 
             if torch.cuda.is_available():
                 return "cuda"
+            if hasattr(torch, "xpu") and torch.xpu.is_available():
+                return "xpu"
             if torch.backends.mps.is_available():
                 return "mps"
         except ImportError:
@@ -253,6 +255,8 @@ class Settings(BaseSettings):
         """Return appropriate torch dtype for device."""
         import torch
 
+        if self.device == "xpu":
+            return torch.bfloat16
         if self.device in ("cuda", "mps"):
             return torch.float16
         return torch.float32
@@ -262,4 +266,6 @@ class Settings(BaseSettings):
         """Map to device string for OmniVoice.from_pretrained()."""
         if self.device == "cuda":
             return "cuda:0"
+        if self.device == "xpu":
+            return "xpu:0"
         return self.device  # "mps" or "cpu"
