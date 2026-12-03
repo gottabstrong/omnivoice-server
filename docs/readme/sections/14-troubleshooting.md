@@ -129,3 +129,30 @@ Expected result:
 - Preflight returns `200`
 - Unauthorized POST returns `401`
 - Unauthorized response still includes `Access-Control-Allow-Origin` for the allowed origin
+
+### Intel Arc XPU: High Latency or `UR_RESULT_ERROR_OUT_OF_DEVICE_MEMORY`
+
+On Intel Arc (XPU) the server frees the torch cache after every request. The
+cleanup handler originally only knew about CUDA and MPS, so on XPU the cache was
+never released. In a long voice session the cache filled until the GPU raised
+`UR_RESULT_ERROR_OUT_OF_DEVICE_MEMORY` or `UR_RESULT_ERROR_DEVICE_LOST`, and the
+runtime recovered only by tearing the context down — which shows up as multi-second
+time-to-first-audio.
+
+If you see those errors, or synthesis is slow for the length of the text:
+
+The fix is included in the `xpu-support` branch (commit `3b86ce9`). If you are
+running a hand-built image, rebuild it so the pin resolves to that commit or
+newer:
+
+```dockerfile
+RUN pip install --no-deps --no-cache-dir \
+    git+https://github.com/gottabstrong/omnivoice-server.git@3b86ce939972d581757d70d3ad7f742c6f1b1f42
+```
+
+Two other things move the needle on XPU latency:
+
+- `OMNIVOICE_NUM_STEP` — 8/12 feel draggy, 16 is much better, 20 is the next
+  step up. Default is 32.
+- The Arc shares the package with the desktop compositor. Close the browser /
+  desktop compositor before a long session if you can.
