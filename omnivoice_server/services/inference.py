@@ -306,3 +306,8 @@ def _cleanup_memory(device: str) -> None:
             torch.mps.empty_cache()
         except Exception as e:
             logger.debug(f"MPS cache cleanup failed (non-fatal): {e}")
+    elif device == "xpu":
+        try:
+            torch.xpu.empty_cache()
+        except Exception as e:
+            logger.debug(f"XPU cache cleanup failed (non-fatal): {e}")
